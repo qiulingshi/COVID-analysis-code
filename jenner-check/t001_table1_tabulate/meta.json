@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_table1_tabulate",
+  "source_file": "Table 1 & 3.sas",
+  "source_blob_sha": "620657851f9928dc8bdc4b0d47cb4bc8a04da04a",
+  "source_commit": "6efd092e3d99114259d2ee829a4cb4a29a4d659a",
+  "notes": "Table 1 (PROC FORMAT + PROC TABULATE of group by generation) run on 95 simulated contacts standing in for A.cqmu; libname line replaced by the autoexec mock; script body is lines 11-35 of the original, unchanged."
+}

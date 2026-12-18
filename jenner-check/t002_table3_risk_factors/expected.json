@@ -1,0 +1,20 @@
+{
+  "_captured_at": "2026-12-18T05:14:10.383146Z",
+  "_captured_run_id": "r_0c69ed5e23a84852bf10b5eddab98d7a",
+  "status": "ok",
+  "exit_code": 1,
+  "log_contains": [
+    "NOTE: The data set WORK.CC1 has 95 observations",
+    "NOTE: Algorithm converged."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [
+      "Extraneous text on %MEND statement ignored for macro definition A."
+    ],
+    "runtime_warnings": []
+  }
+}
