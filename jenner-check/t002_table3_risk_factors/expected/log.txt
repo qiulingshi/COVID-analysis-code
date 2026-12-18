@@ -1,0 +1,250 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* stand-in for the study data A.cqmu (the real file is not in the repo): 95 simulated contacts,
+5             same variable names as the script reads; two-person families so the GEE model has clusters */
+6          libname A '.';
+NOTE: Libref A was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_0c69ed5e23a84852bf10b5eddab98d7a
+7          data A.cqmu;
+8            length baolu_time_new $6;
+9            input patient_id id famID group group_gen Age_string gender P_G1toWZdate Firstdate P_Firstdate
+10                 baolu_time_new $ contact_freq contact_place relations contact_way;
+11           datalines;
+107        ;
+108        run;
+
+NOTE: The data set A.CQMU has 95 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+109
+110        data cc1; set A.cqmu;
+111        if group in (1 2) then outcome=2;
+112        if group=3 then outcome=1;
+113
+114         /*age group:1=ref 18-49*/
+115        if Age_string<18 then agecat=2;
+116        if 18<=Age_string<50 then agecat=1;
+117        if 50<=Age_string<70 then agecat=3;
+118        if Age_string>=70 then agecat=4;
+119
+120        /*timing of contact  ���ϴ��Ӵ�ʱ���Ϊ���������1.�ϴ���G1���õķ���ʱ�䣻2.�ϴ���G1���õ��ϴ��Ӵ������Լ��Ĵ�ȾԴ��ʱ��*/
+121        if group_gen=2 then timing=datdif(P_G1toWZdate,Firstdate,'actual');
+122        if group_gen in (3 4 5 6) then timing=datdif(P_Firstdate,Firstdate,'actual');
+123
+124        if 0<=timing<=5 then timing2=2;if timing>5 then timing2=1;
+125
+126
+127        /*exposure time: 1:'<8h' 2= '>=8h'*/
+128        if baolu_time_new in ('8h' '9.5h' '9h' 'һֱ' 'һֱ�Ӵ�' '20h' '24h' '10h' '11h' '12h' '13h' '14h' '15h' '16h' '17h' '18h') then exp_duration=2;
+129         else exp_duration=1;
+130        if baolu_time_new='' then exp_duration=.;
+131
+132        /*frequency of contact: 1=Occasional/not so often, 2=Often*/
+133        if contact_freq=1 then contact_freq2=2; if contact_freq in (2 3) then contact_freq2=1;
+134
+135        /*Place of contact 1=Home? 2=Other*/
+136
+137        if contact_place=1 then contact_place2=1; else contact_place2=2;
+138        if contact_place=. then contact_place2=.;
+139
+140        /*Relationship to the source case: 1=Relatives 2=Other*/
+141
+142        if relations=1 then relations2=1; else relations2=2;
+143        if relations=. then relations2=.;
+144
+145
+146         if outcome ne . & gender ne .  & agecat ne .  & timing2 ne .  & exp_duration ne . & contact_freq2 ne . & contact_place2 ne . & relations2 ne .
+147            & contact_way ne . & famID ne . then model_data=1; else model_data=2;
+148        run;
+NOTE: A missing value is less than every number, so comparisons were true for missing
+      values. To leave them out, write "not missing(x) and" before the comparison.
+      Each place is given by: (Number of times) at (Line):(Column).
+      5 at 124:13
+
+NOTE: There were 95 observations read from the data set A.CQMU.
+NOTE: The data set WORK.CC1 has 95 observations and 24 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+149
+150
+151        PROC FORMAT;
+152            VALUE outcome
+153              1 = 'Negative close contacts'  2 = 'Cases';
+154
+155            VALUE gender
+156              1 = 'Men' 2 = 'Women' ;
+157
+158            VALUE agecat
+159              1 = '18-49'  2 = '<18' 3 = '50-69' 4 = '>=70';
+160
+161            VALUE timing
+162              1 = '>5 days'  2 = '<=5 days';
+163
+164            VALUE exp_duration
+165              1 = '<8h'  2 = '>=8h';
+166
+167            VALUE contact_freq
+168              1 = 'Occasional/not so often' 2 = 'Often';
+169
+170            VALUE contact_place
+171              1 = 'Home' 2 = 'Other';
+172
+173            VALUE relations
+174              1 = 'Relatives' 2 = 'Other';
+175
+176            VALUE contact_way
+177              1 = 'Living together' 2 = 'Dining together' 3 = 'Other';
+178
+179        RUN;
+NOTE: Format OUTCOME has been output.
+NOTE: Format GENDER has been output.
+NOTE: Format AGECAT has been output.
+NOTE: Format TIMING has been output.
+NOTE: Format EXP_DURATION has been output.
+NOTE: Format CONTACT_FREQ has been output.
+NOTE: Format CONTACT_PLACE has been output.
+NOTE: Format RELATIONS has been output.
+NOTE: Format CONTACT_WAY has been output.
+NOTE: PROCEDURE FORMAT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+180
+181
+182        /* the repo's script reads cc2 without creating it; here it is the cc1 data set built above */
+183        data cc2; set cc1; run;
+
+NOTE: There were 95 observations read from the data set WORK.CC1.
+NOTE: The data set WORK.CC2 has 95 observations and 24 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+184
+185        proc tabulate data=cc1;where model_data=1;
+186         class outcome gender agecat timing2 exp_duration contact_freq2 contact_place2 relations2 contact_way;
+187         tables (gender agecat timing2 exp_duration contact_freq2 contact_place2 relations2 contact_way),outcome*(n*f=4.0 rowpctn);
+188
+189        Label outcome=""; format outcome outcome.;
+190        Label gender="Sex"; format gender gender.;
+191        Label agecat="Age"; format agecat agecat.;
+192        Label timing2="Timing of contact"; format timing2 timing.;
+193        Label exp_duration="Duration of contact (hours)"; format exp_duration exp_duration.;
+194        Label contact_freq2="Frequency of contact"; format contact_freq2 contact_freq.;
+195        Label contact_place2="Place of contact"; format contact_place2 contact_place.;
+196        Label relations2="Relationship to the source case"; format relations2 relations.;
+197        Label contact_way="Mode of contact"; format contact_way contact_way.;
+198        run;
+NOTE: PROCEDURE TABULATE used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+199
+200        /* unadjusted models*/
+201
+202
+203        %macro A(factor);
+204          proc genmod data=cc2;where model_data=1;
+205              class patient_id id &factor(ref=first) famID;
+206              model outcome(ref=first)=&factor / dist=bin link=logit;
+207              repeated subject=famID(ID) / corr=unstr corrw;
+208          run;
+209
+210        %mend a(factor);
+211         %a(gender)
+WARNING: Extraneous text on %MEND statement ignored for macro definition A.
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+212         %a(agecat)
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+213         %a(timing2)
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+214         %a(exp_duration)
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+215         %a(contact_freq2)
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+216         %a(contact_place2)
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+217         %a(relations2)
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+218         %a(contact_way)
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+219
+220
+221
+222        /*adjusted OR�� OR and 95%CI were calculated from the estimation and 95%CI*/
+223
+224         proc genmod data=cc2;where model_data=1;
+225              class id famID gender(ref=first) agecat(ref=first) timing2(ref=last) exp_duration(ref=first) contact_freq2(ref=first)
+226                    contact_place2(ref=first) relations2(ref=first) contact_way(ref=first);
+227              model outcome(ref=first)=gender agecat timing2 exp_duration contact_freq2 contact_way contact_place2 relations2/ dist=bin link=logit type3;
+228              repeated subject=ID(famID) / corr=unstr corrw;
+229        Label gender="Sex"; format gender gender.;
+230        Label agecat="Age"; format agecat agecat.;
+231        Label timing2="Timing of contact"; format timing2 timing.;
+232        Label exp_duration="Duration of contact (hours)"; format exp_duration exp_duration.;
+233        Label contact_freq2="Frequency of contact"; format contact_freq2 contact_freq.;
+234        Label contact_place2="Place of contact"; format contact_place2 contact_place.;
+235        Label relations2="Relationship to the source case"; format relations2 relations.;
+236        Label contact_way="Mode of contact"; format contact_way contact_way.;
+237
+238        run;
+NOTE: Algorithm converged.
+NOTE: PROCEDURE GENMOD used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.02 seconds
+      
+
+239
+240

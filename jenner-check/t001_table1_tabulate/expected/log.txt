@@ -1,0 +1,62 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          /* stand-in for the study data A.cqmu (the real file is not in the repo): 95 simulated contacts,
+5             same variable names as the script reads; two-person families so the GEE model has clusters */
+6          libname A '.';
+NOTE: Libref A was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_dff78264d8a04f1a9f8a1d6b48d50123
+7          data A.cqmu;
+8            length baolu_time_new $6;
+9            input patient_id id famID group group_gen Age_string gender P_G1toWZdate Firstdate P_Firstdate
+10                 baolu_time_new $ contact_freq contact_place relations contact_way;
+11           datalines;
+107        ;
+108        run;
+
+NOTE: The data set A.CQMU has 95 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+109
+110        PROC FORMAT;
+111            VALUE type
+112              1 = 'Symptomatic cases'
+113              2 = 'Asymptomatic cases'
+114        	  3 = 'Negative close contacts';
+115
+116            VALUE generation
+117              1 = 'G1' 2 = 'G2' 3 = 'G3' 4 = 'G4' 5 = 'G5'
+118              6 = 'Close contacts of G5'
+119              9 = 'Cases with cluster unknown'
+120        	  10 = 'Negative close contacts of cases with cluster unknown'
+121        	  .='Negative close contacts with source case unknown';
+122        RUN;
+NOTE: Format TYPE has been output.
+NOTE: Format GENERATION has been output.
+NOTE: PROCEDURE FORMAT used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+123
+124
+125        proc tabulate data=A.cqmu missing;
+126         class group group_gen;
+127         tables group_gen,group*(n*f=4.0 rowpctn)
+128          all="Total close contacts";
+129
+130         label group_gen="Generation";
+131         label group="Group of Participants";
+132
+133         format group type.;
+134         format group_gen generation.;
+NOTE: PROCEDURE TABULATE used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+

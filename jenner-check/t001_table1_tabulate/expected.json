@@ -1,0 +1,18 @@
+{
+  "_captured_at": "2026-12-18T05:14:10.382264Z",
+  "_captured_run_id": "r_dff78264d8a04f1a9f8a1d6b48d50123",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set A.CQMU has 95 observations and 15 variables.",
+    "NOTE: PROCEDURE TABULATE used"
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}
